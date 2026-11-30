@@ -212,6 +212,10 @@ main{padding-block:96px 120px;max-width:1600px;margin:0 auto}
 .pm.wide{grid-column:1/-1}
 .pm.main{grid-column:3/11}
 .pm-tools{flex-basis:100%}
+.pm-play{all:unset;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;cursor:pointer;padding:12px 18px;background:var(--paper);color:var(--blue);border:1px solid var(--blue);font:500 12px/1 var(--mono);letter-spacing:.08em;transition:background-color .25s,color .25s}
+.pm-play:hover{background:var(--blue);color:var(--paper)}
+.pm-play:focus-visible{outline:2px solid var(--paper);outline-offset:3px}
+.p-frame.started .pm-play{display:none}
 .cat-title{margin:0;padding-top:14px;border-top:1px solid var(--ink-dim);font:900 clamp(26px,4vw,64px)/.85 var(--display);letter-spacing:-.04em;text-transform:uppercase;filter:url(#bleed)}
 .car-item img{display:block;width:100%;height:auto;background:var(--blue)}
 .posters .car-item{flex-basis:clamp(180px,21vw,300px)}
@@ -653,7 +657,7 @@ function render(id){
   if(p.embed){heroBox.hidden=true;emb.hidden=false;heroId=null;document.getElementById("pEmbedCap").textContent=p.embedCap;fr.title=p.name+" previz";if(fr.getAttribute("src")!==p.embed)fr.src=p.embed}
   else{emb.hidden=true;fr.removeAttribute("src");heroBox.hidden=!!p.media;heroId=p.media?null:p.id;requestAnimationFrame(()=>heroCtx=sizeCanvas(document.getElementById("heroCv")))}
   const slotsBox=document.getElementById("pSlots"),pm=document.getElementById("pMedia"),pmPre=document.getElementById("pMediaPre");
-  const vid=m=>`<div class="p-frame"><video src="${m.src}" poster="${m.poster}" playsinline preload="metadata" controlslist="nodownload noremoteplayback noplaybackrate" disablepictureinpicture disableremoteplayback draggable="false"${m.manual?" data-manual":" loop muted"}${m.audio?" controls":""}${m.manual||reduce?"":" autoplay"}></video></div>`;
+  const vid=m=>`<div class="p-frame"><video src="${m.src}" poster="${m.poster}" playsinline preload="metadata" controlslist="nodownload noremoteplayback noplaybackrate" disablepictureinpicture disableremoteplayback draggable="false"${m.manual?" data-manual":" loop muted"}${m.audio&&!m.manual?" controls":""}${m.manual||reduce?"":" autoplay"}></video>${m.manual?`<button type="button" class="pm-play" aria-label="Play video with sound">▶ PLAY</button>`:""}</div>`;
   const puz=m=>`<figure class="pm puzzle">${m.cat?`<h2 class="cat-title">${m.cat}</h2>`:""}<figcaption><span>${String(m.items.length).padStart(2,"0")} images · click to enlarge</span></figcaption><div class="pz-box">${m.items.map((it,k)=>`<button type="button" class="pz-item" data-pz="${k}" aria-label="Open image ${k+1}" style="aspect-ratio:${it.w}/${it.h}"><img src="${it.img}" alt="" loading="lazy" decoding="async" draggable="false"></button>`).join("")}</div></figure>`;
   const fig=m=>m.type==="puzzle"?puz(m):m.type==="carousel"
     ?`<figure class="pm carousel ${m.cls||""}">${m.cat?`<h2 class="cat-title">${m.cat}</h2>`:""}${m.desc?`<p class="cat-desc" lang="en">${m.desc}</p>`:""}<figcaption><span>${m.cap}</span><span class="car-nav"><button type="button" class="car-btn" data-dir="-1" aria-label="Scroll back">←</button><button type="button" class="car-btn" data-dir="1" aria-label="Scroll forward">→</button></span></figcaption><div class="car" tabindex="0" aria-label="${m.cap}">${m.items.map(it=>`<div class="car-item">${it.img?`<div class="p-frame"><img src="${it.img}" alt="${it.cap}" loading="lazy" decoding="async" draggable="false"></div>`:vid(it)}<span class="car-cap">${it.cap}</span></div>`).join("")}</div></figure>`
@@ -687,7 +691,10 @@ document.addEventListener("click",e=>{const b=e.target.closest(".car-btn");if(!b
   const car=b.closest(".carousel").querySelector(".car"),item=car.querySelector(".car-item");
   car.scrollBy({left:(item?item.offsetWidth+16:300)*+b.dataset.dir,behavior:reduce?"auto":"smooth"})});
 document.addEventListener("play",e=>{const v=e.target;if(!v.matches||!v.matches("video[data-manual]"))return;
+  v.closest(".p-frame")?.classList.add("started");v.controls=true;
   document.querySelectorAll("video[data-manual]").forEach(o=>{if(o!==v&&!o.paused)o.pause()})},true);
+/* manual videos get our own play button (Safari doesn't always draw its native one); native controls appear once playing */
+document.addEventListener("click",e=>{const b=e.target.closest(".pm-play");if(!b)return;const v=b.parentElement.querySelector("video");v.muted=false;const pr=v.play();if(pr)pr.catch(()=>{})});
 /* contacts window */
 const ctBtn=document.getElementById("ctBtn"),ctPanel=document.getElementById("ctPanel");
 let ctTimer=0;const ctOpen=()=>!ctPanel.hidden&&!ctPanel.classList.contains("closing");
